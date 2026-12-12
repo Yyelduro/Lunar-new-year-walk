@@ -1,0 +1,1407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Lunar New Year Pixel Walk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"] { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+      * { box-sizing: border-box; }
+      :root {
+        --ink: #0b0714;
+        --panel: #1a1030;
+        --panel2: #241544;
+        --red: #e8364f;
+        --red-deep: #b3122e;
+        --gold: #ffc93c;
+        --gold-soft: #ffe9a8;
+        --jade: #2fd68a;
+        --neon-pink: #ff4d8d;
+        --neon-cyan: #37e0e6;
+        --text: #fdf3e3;
+        --muted: #c9b8e8;
+      }
+      html, body { margin: 0; background: var(--ink); color: var(--text); }
+      body {
+        font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+        background:
+          radial-gradient(900px 480px at 50% -120px, rgba(232,54,79,.20), transparent 60%),
+          radial-gradient(700px 400px at 85% 110%, rgba(55,224,230,.10), transparent 60%),
+          var(--ink);
+        min-height: 100vh;
+      }
+      .wrap { max-width: 1020px; margin: 0 auto; padding: 14px 14px 26px; }
+
+      /* ---------- HUD bar ---------- */
+      .hud {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        margin-bottom: 10px;
+      }
+      .chip {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--panel); border: 2px solid #3a2566; border-radius: 10px;
+        padding: 6px 12px; font-size: 15px; line-height: 1;
+        box-shadow: 0 2px 0 #06030d;
+      }
+      .chip b { color: var(--gold); font-weight: 800; }
+      .chip.area b { color: var(--text); }
+      .chip .cn { color: var(--neon-pink); font-weight: 700; }
+      .hud .spacer { flex: 1; }
+      .hbtn {
+        appearance: none; cursor: pointer;
+        background: var(--panel2); color: var(--text);
+        border: 2px solid #3a2566; border-radius: 10px;
+        font: inherit; font-size: 14px; font-weight: 700;
+        padding: 6px 14px; box-shadow: 0 2px 0 #06030d;
+      }
+      .hbtn:active { transform: translateY(2px); box-shadow: none; }
+      .hbtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      /* ---------- Stage ---------- */
+      .stage {
+        position: relative; border-radius: 14px; overflow: hidden;
+        border: 3px solid #3a2566;
+        box-shadow: 0 0 0 3px #06030d, 0 0 42px rgba(232,54,79,.35), 0 18px 40px rgba(0,0,0,.55);
+        background: #120b24;
+      }
+      canvas {
+        display: block; width: 100%; height: auto;
+        image-rendering: pixelated; image-rendering: crisp-edges;
+        touch-action: none;
+      }
+
+      /* Area banner */
+      .banner {
+        position: absolute; left: 50%; top: 12%;
+        transform: translate(-50%, -8px);
+        text-align: center; pointer-events: none;
+        opacity: 0; transition: opacity .45s ease, transform .45s ease;
+        text-shadow: 0 3px 0 rgba(0,0,0,.55);
+        width: 92%;
+      }
+      .banner.show { opacity: 1; transform: translate(-50%, 0); }
+      .banner .en {
+        font-family: "Press Start 2P", monospace; font-size: clamp(15px, 3.4vw, 26px);
+        color: var(--gold-soft); letter-spacing: 1px;
+      }
+      .banner .cn2 { font-size: clamp(17px, 4vw, 30px); font-weight: 800; color: #fff; margin-top: 8px; letter-spacing: 6px; }
+
+      /* Interact prompt */
+      .prompt {
+        position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%) translateY(6px);
+        background: rgba(10,5,22,.88); border: 2px solid var(--gold); color: var(--gold-soft);
+        border-radius: 999px; padding: 7px 16px; font-size: 14px; font-weight: 700;
+        opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+        white-space: nowrap;
+      }
+      .prompt.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .prompt .key {
+        display: inline-block; background: var(--gold); color: #231300; border-radius: 5px;
+        padding: 0 7px; margin-right: 6px; font-weight: 900;
+      }
+
+      /* ---------- Start overlay ---------- */
+      .overlay {
+        position: absolute; inset: 0; z-index: 5;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 22px;
+        background: radial-gradient(ellipse at 50% 38%, rgba(64,16,52,.88), rgba(8,4,18,.96) 75%);
+      }
+      .overlay.hidden { display: none; }
+      .overlay .lanterns { font-size: clamp(26px, 6vw, 44px); letter-spacing: 14px; filter: drop-shadow(0 0 12px rgba(255,80,80,.9)); }
+      .overlay h1 {
+        font-family: "Press Start 2P", monospace; margin: 16px 0 4px;
+        font-size: clamp(19px, 4.6vw, 34px); line-height: 1.5; color: var(--gold);
+        text-shadow: 0 4px 0 var(--red-deep), 0 0 26px rgba(255,201,60,.45);
+      }
+      .overlay .sub { font-size: clamp(19px, 4.4vw, 28px); font-weight: 800; letter-spacing: 10px; color: #fff; }
+      .overlay p { max-width: 560px; color: var(--muted); font-size: 15.5px; line-height: 1.55; margin: 14px 0 4px; }
+      .overlay p b { color: var(--gold-soft); }
+      .startbtn {
+        margin-top: 18px; cursor: pointer; appearance: none;
+        font-family: "Press Start 2P", monospace; font-size: clamp(13px, 2.6vw, 16px);
+        color: #fff; background: linear-gradient(180deg, #ff5470, var(--red-deep));
+        border: 3px solid var(--gold); border-radius: 12px; padding: 16px 26px;
+        box-shadow: 0 6px 0 #5d0a1e, 0 0 30px rgba(232,54,79,.55);
+      }
+      .startbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #5d0a1e; }
+      .startbtn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+      .overlay .keys { margin-top: 16px; font-size: 13.5px; color: var(--muted); }
+      .overlay .keys span { background: #2c1a52; border: 1px solid #4b2f86; border-bottom-width: 3px; border-radius: 6px; padding: 1px 8px; color: var(--text); font-weight: 700; }
+      /* On phones the stage is short, so the start screen becomes a
+         full-screen scrollable sheet instead of a clipped overlay. */
+      @media (max-width: 640px) {
+        .overlay {
+          position: fixed; z-index: 30; overflow-y: auto;
+          justify-content: flex-start; padding: 30px 20px 40px;
+        }
+        .overlay h1 { font-size: 21px; }
+        .overlay p { font-size: 14.5px; }
+      }
+
+      /* ---------- Touch controls ---------- */
+      .touch {
+        position: absolute; inset: auto 0 0 0; z-index: 4;
+        display: none; justify-content: space-between; align-items: flex-end;
+        padding: 0 12px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        pointer-events: none;
+      }
+      body.playing .touch { display: none; }
+      @media (pointer: coarse) {
+        body.playing .touch { display: flex; }
+        .prompt { bottom: 158px; max-width: 62vw; white-space: normal; text-align: center; }
+      }
+      .dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 4px; pointer-events: auto; }
+      .dbtn {
+        appearance: none; border: 2px solid rgba(255,233,168,.65); border-radius: 12px;
+        background: rgba(16,8,34,.66); color: var(--gold-soft);
+        font-size: 20px; font-weight: 900; cursor: pointer; padding: 0;
+        display: flex; align-items: center; justify-content: center; min-height: 52px;
+        -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none;
+      }
+      .dbtn.on { background: rgba(232,54,79,.75); color: #fff; }
+      .dbtn.up { grid-area: 1 / 2; } .dbtn.left { grid-area: 2 / 1; }
+      .dbtn.right { grid-area: 2 / 3; } .dbtn.down { grid-area: 3 / 2; }
+      .abtn {
+        pointer-events: auto; width: 76px; height: 76px; border-radius: 50%;
+        appearance: none; cursor: pointer; border: 3px solid var(--gold);
+        background: radial-gradient(circle at 35% 30%, #ff6b81, var(--red-deep));
+        color: #fff; font-weight: 900; font-size: 15px; line-height: 1.15;
+        box-shadow: 0 5px 0 #5d0a1e; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: none;
+      }
+      .abtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #5d0a1e; }
+
+      /* ---------- Below-stage info ---------- */
+      .below { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+      .card {
+        flex: 1 1 260px; background: var(--panel); border: 2px solid #3a2566; border-radius: 12px; padding: 12px 14px;
+      }
+      .card h2 { margin: 0 0 6px; font-size: 15px; color: var(--gold); letter-spacing: .4px; }
+      .card p, .card li { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 0; }
+      .card ul { margin: 0; padding-left: 18px; }
+      .card .k { background: #2c1a52; border: 1px solid #4b2f86; border-bottom-width: 3px; border-radius: 5px; padding: 0 6px; color: var(--text); font-weight: 700; font-size: 12.5px; }
+      .areas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+      .areas button {
+        cursor: pointer; appearance: none; font: inherit; font-size: 13px; font-weight: 700;
+        background: var(--panel2); color: var(--muted); border: 2px solid #3a2566; border-radius: 999px; padding: 6px 12px;
+      }
+      .areas button.here { color: #160b2e; background: var(--gold); border-color: var(--gold); }
+      .areas button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(16px); z-index: 20;
+        background: rgba(12,6,26,.94); border: 2px solid var(--gold); color: var(--gold-soft);
+        padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 14.5px;
+        opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; max-width: 92vw; text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="hud" role="group" aria-label="Game status">
+        <span class="chip area">📍 <b id="hudArea">Lantern Street</b> <span class="cn" id="hudAreaCn">灯笼大街</span></span>
+        <span class="chip">🧧 Hongbao <b id="hudCount">0 / 8</b></span>
+        <span class="chip">🪙 Luck money <b id="hudMoney">¥0</b></span>
+        <span class="spacer"></span>
+        <button class="hbtn" id="musicBtn" type="button" aria-pressed="true">🎵 Music: On</button>
+        <button class="hbtn" id="restartBtn" type="button">↺ Restart</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <canvas id="game" width="480" height="270" aria-label="Lunar New Year pixel walk game canvas"></canvas>
+
+        <div class="banner" id="banner" aria-hidden="true">
+          <div class="en" id="bannerEn">LANTERN STREET</div>
+          <div class="cn2" id="bannerCn">灯笼大街</div>
+        </div>
+
+        <div class="prompt" id="prompt"><span class="key">E</span><span id="promptText">Receive hongbao</span></div>
+
+        <div class="touch" aria-hidden="true">
+          <div class="dpad">
+            <button class="dbtn up" data-dir="up" type="button" tabindex="-1">▲</button>
+            <button class="dbtn left" data-dir="left" type="button" tabindex="-1">◀</button>
+            <button class="dbtn right" data-dir="right" type="button" tabindex="-1">▶</button>
+            <button class="dbtn down" data-dir="down" type="button" tabindex="-1">▼</button>
+          </div>
+          <button class="abtn" id="touchInteract" type="button" tabindex="-1">🧧<br />GET</button>
+        </div>
+
+        <div class="overlay" id="overlay">
+          <div class="lanterns" aria-hidden="true">🏮🏮🏮</div>
+          <h1>LUNAR NEW YEAR<br />PIXEL WALK</h1>
+          <div class="sub">新 年 快 乐</div>
+          <p>Stroll through a neon-lit festival night in China. Wander <b>Lantern Street</b>, feast on <b>Restaurant Row</b>, and watch the lion dance in <b>Temple Plaza</b> — each area has its own music. Festival folk are handing out <b>red envelopes (hongbao 红包)</b> — find everyone with a <b>!</b> and collect all <b>8</b>.</p>
+          <button class="startbtn" id="startBtn" type="button">▶ START THE FESTIVAL</button>
+          <div class="keys">Move <span>W A S D</span> / <span>← ↑ ↓ →</span> &nbsp;·&nbsp; Interact <span>E</span> &nbsp;·&nbsp; On phones, use the on-screen pad</div>
+        </div>
+      </div>
+
+      <div class="below">
+        <div class="card">
+          <h2>How to play</h2>
+          <ul>
+            <li>Walk with <span class="k">WASD</span> or <span class="k">Arrow keys</span> (on-screen pad on phones).</li>
+            <li>Walk through the glowing gates at the street ends to change areas.</li>
+            <li>Stand next to someone with a <b style="color:var(--gold)">!</b> and press <span class="k">E</span> to receive their hongbao.</li>
+            <li>Watch for pairs trading red envelopes, diners toasting, and the lion dance.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2>Jump to an area</h2>
+          <p>Each area plays its own festival tune.</p>
+          <div class="areas" id="areaBtns">
+            <button type="button" data-area="0" class="here">🏮 Lantern Street</button>
+            <button type="button" data-area="1">🍜 Restaurant Row</button>
+            <button type="button" data-area="2">🐉 Temple Plaza</button>
+          </div>
+          <p style="margin-top:8px">Collect all 8 hongbao for a fireworks finale.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   LUNAR NEW YEAR PIXEL WALK
+   A 2D pixel-art stroll through a neon festival night.
+   Canvas renders at 480x270 and is scaled up with pixelated
+   rendering, so every rect reads as chunky pixel art.
+   ============================================================ */
+var VW = 480, VH = 270;          // view (canvas) size
+var WORLD_W = 768, WORLD_H = 480; // world size per area
+var TILE = 16;
+
+var canvas = document.getElementById('game');
+var ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+/* ---------------- tiny utils ---------------- */
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function irnd(a, b) { return Math.floor(rnd(a, b + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+/* deterministic pseudo-random from a seed, for ground detail */
+function srand(seed) { var s = seed % 2147483647; if (s <= 0) s += 2147483646; return function () { s = s * 16807 % 2147483647; return (s - 1) / 2147483646; }; }
+
+/* ============================================================
+   MUSIC — a WebAudio step sequencer. Each area has its own
+   song: pentatonic melody, bass line, drums, different tempo
+   and lead sound. Starts only after the player taps Start
+   (browsers require a gesture before audio can play).
+   ============================================================ */
+var SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99]; // C pentatonic, 2 octaves-ish
+var SONGS = {
+  street: { // Lantern Street — bright, fast, plucky
+    bpm: 138, lead: 'triangle', leadVol: 0.20, bassVol: 0.16, hat: true, kick: true, gong: false,
+    melody: [4,-1,5,4, 2,-1,4,-1, 5,-1,7,5, 4,2,-1,-1, 4,-1,5,4, 2,-1,1,-1, 2,-1,4,2, 1,-1,-1,-1],
+    bass:   [0,-1,-1,-1, 3,-1,-1,-1, 4,-1,-1,-1, 0,-1,-1,-1, 0,-1,-1,-1, 3,-1,-1,-1, 1,-1,-1,-1, 0,-1,-1,-1]
+  },
+  food: { // Restaurant Row — warm, slower, mellow
+    bpm: 96, lead: 'sine', leadVol: 0.22, bassVol: 0.18, hat: true, kick: false, gong: false,
+    melody: [2,-1,-1,4, -1,-1,5,-1, 4,-1,-1,2, -1,-1,-1,-1, 2,-1,-1,4, -1,-1,7,-1, 5,-1,4,-1, 2,-1,-1,-1],
+    bass:   [0,-1,-1,-1, -1,-1,-1,-1, 3,-1,-1,-1, -1,-1,-1,-1, 4,-1,-1,-1, -1,-1,-1,-1, 0,-1,-1,-1, -1,-1,-1,-1]
+  },
+  plaza: { // Temple Plaza — festive, drums + gong
+    bpm: 120, lead: 'square', leadVol: 0.10, bassVol: 0.15, hat: true, kick: true, gong: true,
+    melody: [4,4,-1,5, 7,-1,5,4, 2,2,-1,4, 5,-1,-1,-1, 4,4,-1,5, 7,-1,8,7, 5,4,2,4, 2,-1,-1,-1],
+    bass:   [0,-1,0,-1, 0,-1,0,-1, 3,-1,3,-1, 0,-1,-1,-1, 0,-1,0,-1, 4,-1,4,-1, 1,-1,1,-1, 0,-1,-1,-1]
+  }
+};
+var Music = {
+  ctx: null, master: null, noiseBuf: null,
+  playing: false, muted: false, songName: null,
+  step: 0, nextTime: 0, timer: null,
+  init: function () {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.85;
+    this.master.connect(this.ctx.destination);
+    var len = this.ctx.sampleRate * 0.5;
+    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    var d = this.noiseBuf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  },
+  play: function (name) {
+    if (!this.ctx) return;
+    this.songName = name; this.step = 0;
+    this.nextTime = this.ctx.currentTime + 0.06;
+    if (!this.playing) {
+      this.playing = true;
+      var self = this;
+      this.timer = setInterval(function () { self.schedule(); }, 27);
+    }
+  },
+  schedule: function () {
+    if (!this.ctx || !this.songName) return;
+    var song = SONGS[this.songName];
+    var stepDur = 60 / song.bpm / 2; // 8th notes
+    while (this.nextTime < this.ctx.currentTime + 0.14) {
+      this.playStep(song, this.step, this.nextTime, stepDur);
+      this.nextTime += stepDur;
+      this.step = (this.step + 1) % 32;
+    }
+  },
+  tone: function (freq, t, dur, type, vol, slideTo) {
+    var c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.05);
+  },
+  noise: function (t, dur, vol, freq) {
+    var c = this.ctx, src = c.createBufferSource(); src.buffer = this.noiseBuf;
+    var f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = freq;
+    var g = c.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t); src.stop(t + dur + 0.02);
+  },
+  playStep: function (song, s, t, stepDur) {
+    var m = song.melody[s];
+    if (m >= 0) this.tone(SCALE[m], t, stepDur * 1.9, song.lead, song.leadVol);
+    var b = song.bass[s];
+    if (b >= 0) this.tone(SCALE[b] / 2, t, stepDur * 3.2, 'sine', song.bassVol);
+    if (song.kick && s % 4 === 0) this.tone(150, t, 0.16, 'sine', 0.30, 46);
+    if (song.hat && s % 2 === 1) this.noise(t, 0.05, 0.05, 6000);
+    if (song.gong && s === 0) { // soft gong swell at the top of each loop
+      var self = this;
+      [98, 147.3, 196.5, 247.1].forEach(function (f, i) { self.tone(f, t, 1.6, 'sine', 0.05 - i * 0.008); });
+    }
+  },
+  blip: function (freq, dur, type, vol) { // little UI / pickup sounds
+    if (!this.ctx || this.muted) return;
+    this.tone(freq, this.ctx.currentTime, dur || 0.15, type || 'triangle', vol || 0.18);
+  },
+  setMuted: function (m) {
+    this.muted = m;
+    if (this.master) this.master.gain.value = m ? 0 : 0.85;
+  }
+};
+
+/* ============================================================
+   WORLD — three areas. Props are placed in world pixels.
+   Solid props block movement; buildings block the top strip.
+   ============================================================ */
+var SKIN = ['#f2c79b', '#e8b184', '#d99a63', '#c9824e'];
+var COATS = ['#d92b4f', '#ff7847', '#2f9e6e', '#3a6fd8', '#8b4fd8', '#e8a13a', '#2fb3c9', '#e84f9a', '#7ac74f', '#d84f4f'];
+var PANTS = ['#2c3550', '#40355a', '#274435', '#4a2f3a', '#333a2c'];
+
+function P(type, x, y, extra) { var p = { type: type, x: x, y: y }; if (extra) for (var k in extra) p[k] = extra[k]; return p; }
+
+var AREAS = [
+  {
+    name: 'Lantern Street', cn: '灯笼大街', music: 'street',
+    ground: '#2b2344', groundAlt: '#332a52', speck: '#3d3166', seed: 1234,
+    skyline: '#191029',
+    buildings: [
+      { w: 118, c: '#402a5e', roof: '#5a1f3d', sign: '福', sc: '#ff4d6d', label: 'LUCKY SHOP' },
+      { w: 96,  c: '#33254f', roof: '#23355e', sign: '茶', sc: '#37e0e6', label: 'TEA HOUSE' },
+      { w: 128, c: '#46305f', roof: '#5e2436', sign: '春', sc: '#ffc93c', label: 'SPRING GOODS' },
+      { w: 104, c: '#2e2148', roof: '#1f4d4a', sign: '灯', sc: '#ff8a3c', label: 'LANTERNS' },
+      { w: 118, c: '#3c2957', roof: '#54204a', sign: '乐', sc: '#7dff8a', label: 'JOY STORE' },
+      { w: 100,  c: '#352650', roof: '#274a63', sign: '年', sc: '#ff4d8d', label: 'NEW YEAR' }
+    ],
+    props: [
+      P('stall', 92, 150, { awn: '#d92b4f', goods: 'lantern' }),
+      P('stall', 300, 140, { awn: '#e8a13a', goods: 'fruit' }),
+      P('stall', 520, 150, { awn: '#2f9e6e', goods: 'toy' }),
+      P('stall', 636, 300, { awn: '#3a6fd8', goods: 'lantern' }),
+      P('stall', 120, 320, { awn: '#8b4fd8', goods: 'fruit' }),
+      P('pole', 200, 210), P('pole', 430, 205), P('pole', 590, 330), P('pole', 180, 380),
+      P('plant', 250, 108), P('plant', 470, 108), P('plant', 700, 420), P('plant', 60, 430)
+    ],
+    strings: [110, 190, 275], // y positions of lantern strings
+    gates: { left: null, right: 1 }
+  },
+  {
+    name: 'Restaurant Row', cn: '美食街', music: 'food',
+    ground: '#33231f', groundAlt: '#3d2a24', speck: '#4a342a', seed: 777,
+    skyline: '#170d12',
+    buildings: [
+      { w: 128, c: '#4a2c33', roof: '#5e2436', sign: '面', sc: '#ffc93c', label: 'NOODLE HOUSE', rest: true },
+      { w: 110, c: '#3d2a3a', roof: '#23355e', sign: '饺', sc: '#ff4d8d', label: 'DUMPLING INN', rest: true },
+      { w: 122, c: '#46332a', roof: '#1f4d4a', sign: '烤', sc: '#ff8a3c', label: 'BBQ GARDEN', rest: true },
+      { w: 108, c: '#402a44', roof: '#54204a', sign: '汤', sc: '#37e0e6', label: 'SOUP KITCHEN', rest: true },
+      { w: 116, c: '#4a3030', roof: '#5a1f3d', sign: '鱼', sc: '#7dff8a', label: 'FISH HOUSE', rest: true },
+      { w: 92,  c: '#3a2c40', roof: '#274a63', sign: '甜', sc: '#ff4d6d', label: 'SWEET SHOP', rest: true }
+    ],
+    props: [
+      P('table', 120, 190), P('table', 268, 176), P('table', 430, 196), P('table', 596, 182),
+      P('table', 190, 330), P('table', 372, 344), P('table', 540, 330), P('table', 668, 400),
+      P('table', 84, 420),
+      P('stall', 330, 120, { awn: '#d92b4f', goods: 'fruit' }),
+      P('pole', 226, 258), P('pole', 486, 262), P('pole', 640, 120),
+      P('plant', 60, 130), P('plant', 716, 150), P('plant', 300, 440)
+    ],
+    strings: [150, 300],
+    gates: { left: 0, right: 2 }
+  },
+  {
+    name: 'Temple Plaza', cn: '庙会广场', music: 'plaza',
+    ground: '#262040', groundAlt: '#2e2750', speck: '#38305f', seed: 4242,
+    skyline: '#130b26',
+    buildings: [
+      { w: 150, c: '#4a2440', roof: '#6e1f2e', sign: '庙', sc: '#ffc93c', label: 'TEMPLE FAIR' },
+      { w: 120, c: '#3a2050', roof: '#23355e', sign: '福', sc: '#ff4d6d', label: 'FORTUNE' },
+      { w: 170, c: '#52263a', roof: '#7a2436', sign: '春', sc: '#7dff8a', label: 'SPRING TEMPLE' },
+      { w: 120, c: '#3a2050', roof: '#1f4d4a', sign: '乐', sc: '#37e0e6', label: 'FESTIVAL' },
+      { w: 116, c: '#46264a', roof: '#54204a', sign: '年', sc: '#ff8a3c', label: 'NEW YEAR' }
+    ],
+    props: [
+      P('arch', 384, 96),
+      P('tree', 108, 210), P('tree', 664, 216),
+      P('drum', 250, 300), P('drum', 520, 300),
+      P('stall', 150, 400, { awn: '#d92b4f', goods: 'toy' }),
+      P('stall', 560, 404, { awn: '#e8a13a', goods: 'lantern' }),
+      P('pole', 320, 170), P('pole', 452, 170),
+      P('plant', 60, 440), P('plant', 716, 440), P('plant', 384, 440)
+    ],
+    strings: [140],
+    gates: { left: 1, right: null }
+  }
+];
+
+/* solid rectangles for a prop (world px), or null */
+function propSolid(p) {
+  switch (p.type) {
+    case 'stall': return { x: p.x - 26, y: p.y - 6, w: 52, h: 22 };
+    case 'table': return { x: p.x - 17, y: p.y - 8, w: 34, h: 20 };
+    case 'pole': return { x: p.x - 2, y: p.y - 2, w: 5, h: 5 };
+    case 'plant': return { x: p.x - 7, y: p.y - 3, w: 14, h: 8 };
+    case 'tree': return { x: p.x - 4, y: p.y - 4, w: 8, h: 10 };
+    case 'drum': return { x: p.x - 13, y: p.y - 6, w: 26, h: 16 };
+    case 'arch': return null; // walk under the arch
+    default: return null;
+  }
+}
+
+/* ============================================================
+   PEOPLE — the player and the crowd.
+   NPC kinds:
+     wander  — strolls around, pauses, sometimes chats
+     pairA/pairB — two people facing each other who keep
+                   handing a red envelope back and forth
+     giver   — has a "!" — press E nearby to receive a hongbao
+     seated  — sits at a restaurant table, eats and toasts
+     kid     — runs in circles with a sparkler
+     lion    — the lion dance, two performers under one lion
+   ============================================================ */
+var GREETINGS = ['新年快乐!', 'Happy New Year!', '恭喜发财!', 'Gong Xi Fa Cai!', '大吉大利!', 'Good luck this year!'];
+var THANKS = ['谢谢!', 'Thank you!', '多谢!', 'So kind!'];
+var TOASTS = ['干杯!', 'Cheers!', '好吃!', 'More dumplings!', 'Yum!', '新年快乐!'];
+var GIVER_LINES = ['新年快乐! This hongbao is for you!', 'Gong Xi Fa Cai! A red envelope for luck!', 'Happy New Year! Take this, with love.', 'A little luck money for you — 福!'];
+var AFTER_LINES = ['May your year shine bright!', '福! Good fortune to you!', 'Come back and visit!', 'Wishing you health and luck!'];
+
+var people = [];   // NPCs in the current area
+var particles = [];
+var floaters = []; // floating "+¥88" texts
+var fireworks = [];
+
+function mkPerson(x, y, kind, extra) {
+  var p = {
+    x: x, y: y, kind: kind, dir: 1, frame: 0, walkT: rnd(0, 9),
+    skin: pick(SKIN), coat: pick(COATS), pants: pick(PANTS),
+    state: 'idle', t: rnd(0.5, 2.5), tx: x, ty: y,
+    bubble: null, bubbleT: 0, speed: rnd(22, 34)
+  };
+  if (extra) for (var k in extra) p[k] = extra[k];
+  return p;
+}
+
+function buildCrowd(ai) {
+  var A = AREAS[ai];
+  people = [];
+  var i, x, y;
+  if (ai === 0) { // Lantern Street
+    var pairSpots = [[210, 262], [470, 268], [356, 392]];
+    pairSpots.forEach(function (s) { addPair(s[0], s[1]); });
+    people.push(mkPerson(168, 236, 'giver'));
+    people.push(mkPerson(560, 250, 'giver'));
+    people.push(mkPerson(392, 330, 'giver'));
+    for (i = 0; i < 6; i++) people.push(mkPerson(rnd(90, 680), rnd(150, 430), 'wander'));
+    people.push(mkPerson(300, 400, 'kid', { cx: 300, cy: 400, ang: rnd(0, 6) }));
+    people.push(mkPerson(610, 190, 'kid', { cx: 610, cy: 190, ang: rnd(0, 6) }));
+  } else if (ai === 1) { // Restaurant Row — diners at every table
+    A.props.forEach(function (pr) {
+      if (pr.type !== 'table') return;
+      var n = irnd(2, 3);
+      var seats = [[-24, 2, 1], [24, 2, -1], [0, -16, 1]];
+      for (var s = 0; s < n; s++) {
+        people.push(mkPerson(pr.x + seats[s][0], pr.y + seats[s][1], 'seated', { dir: seats[s][2], toastT: rnd(2, 9) }));
+      }
+    });
+    addPair(452, 300); addPair(150, 268);
+    people.push(mkPerson(240, 236, 'giver'));
+    people.push(mkPerson(620, 268, 'giver'));
+    people.push(mkPerson(430, 420, 'giver'));
+    for (i = 0; i < 4; i++) people.push(mkPerson(rnd(90, 680), rnd(150, 430), 'wander'));
+    people.push(mkPerson(520, 140, 'wander', { coat: '#f5f0e6', chef: true })); // a chef on a break
+  } else { // Temple Plaza
+    addPair(300, 380); addPair(486, 384);
+    people.push(mkPerson(180, 300, 'giver'));
+    people.push(mkPerson(590, 320, 'giver'));
+    for (i = 0; i < 7; i++) people.push(mkPerson(rnd(80, 690), rnd(180, 440), 'wander'));
+    people.push(mkPerson(384, 250, 'lion', { ang: 0 }));
+    people.push(mkPerson(150, 330, 'kid', { cx: 150, cy: 330, ang: rnd(0, 6) }));
+    people.push(mkPerson(630, 400, 'kid', { cx: 630, cy: 400, ang: rnd(0, 6) }));
+  }
+  // keep NPCs out of solids
+  people.forEach(function (p) { if (p.kind !== 'seated' && p.kind !== 'lion') nudgeOut(p); });
+}
+function addPair(x, y) {
+  var a = mkPerson(x - 13, y, 'pairA', { phase: rnd(0, 5) });
+  var b = mkPerson(x + 13, y, 'pairB', { phase: a.phase });
+  a.dir = 1; b.dir = -1; a.partner = b; b.partner = a;
+  people.push(a, b);
+}
+function nudgeOut(p) {
+  var A = AREAS[state.area];
+  for (var i = 0; i < A.props.length; i++) {
+    var s = propSolid(A.props[i]);
+    if (s && p.x > s.x - 8 && p.x < s.x + s.w + 8 && p.y > s.y - 8 && p.y < s.y + s.h + 10) { p.y = s.y + s.h + 12; }
+  }
+  p.x = clamp(p.x, 30, WORLD_W - 30); p.y = clamp(p.y, 130, WORLD_H - 24);
+}
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+var state = {
+  area: 0, started: false,
+  hongbao: 0, money: 0, totalGivers: 8, finished: false,
+  fade: 0, fadeDir: 0, pendingArea: -1, pendingSide: null,
+  time: 0
+};
+var player = { x: 384, y: 236, dir: 1, frame: 0, walkT: 0, moving: false, coat: '#e8364f', skin: '#f2c79b', pants: '#2c3550' };
+var cam = { x: 144, y: 105 };
+var keys = {};
+var nearGiver = null;
+
+function say(p, text, dur) { p.bubble = text; p.bubbleT = dur || 2.4; }
+
+function loadArea(ai, side) {
+  state.area = ai;
+  buildCrowd(ai);
+  fireworks = [];
+  if (side === 'left') { player.x = 52; }
+  else if (side === 'right') { player.x = WORLD_W - 52; }
+  player.y = clamp(player.y, 140, WORLD_H - 30);
+  nudgePlayerOut();
+  var A = AREAS[ai];
+  document.getElementById('hudArea').textContent = A.name;
+  document.getElementById('hudAreaCn').textContent = A.cn;
+  var btns = document.querySelectorAll('#areaBtns button');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('here', i === ai);
+  showBanner(A.name.toUpperCase(), A.cn);
+  if (Music.ctx) Music.play(A.music);
+}
+function nudgePlayerOut() {
+  var A = AREAS[state.area];
+  for (var i = 0; i < A.props.length; i++) {
+    var s = propSolid(A.props[i]);
+    if (s && player.x > s.x - 7 && player.x < s.x + s.w + 7 && player.y > s.y - 6 && player.y < s.y + s.h + 9) {
+      player.y = s.y + s.h + 11;
+    }
+  }
+}
+var bannerTimer = null;
+function showBanner(en, cn) {
+  var b = document.getElementById('banner');
+  document.getElementById('bannerEn').textContent = en;
+  document.getElementById('bannerCn').textContent = cn;
+  b.classList.add('show');
+  if (bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(function () { b.classList.remove('show'); }, 2100);
+}
+var toastTimer = null;
+function toast(msg, ms) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2600);
+}
+
+/* collision: can the feet point (x,y) stand here? */
+function canStand(x, y, areaIdx) {
+  if (x < 20 || x > WORLD_W - 20 || y < 116 || y > WORLD_H - 14) return false;
+  var A = AREAS[areaIdx];
+  for (var i = 0; i < A.props.length; i++) {
+    var s = propSolid(A.props[i]);
+    if (s && x > s.x - 6 && x < s.x + s.w + 6 && y > s.y - 4 && y < s.y + s.h + 7) return false;
+  }
+  return true;
+}
+
+/* ============================================================
+   UPDATE
+   ============================================================ */
+function update(dt) {
+  state.time += dt;
+  var A = AREAS[state.area];
+
+  /* ---- screen fade / area switching ---- */
+  if (state.fadeDir === 1) {
+    state.fade += dt * 3.2;
+    if (state.fade >= 1) {
+      state.fade = 1; state.fadeDir = -1;
+      loadArea(state.pendingArea, state.pendingSide);
+    }
+    return; // freeze the world mid-fade
+  } else if (state.fadeDir === -1) {
+    state.fade -= dt * 3.2;
+    if (state.fade <= 0) { state.fade = 0; state.fadeDir = 0; }
+  }
+
+  /* ---- player movement ---- */
+  var dx = 0, dy = 0;
+  if (keys.left) dx -= 1; if (keys.right) dx += 1;
+  if (keys.up) dy -= 1; if (keys.down) dy += 1;
+  player.moving = (dx !== 0 || dy !== 0);
+  if (player.moving) {
+    var len = Math.sqrt(dx * dx + dy * dy);
+    var sp = 78;
+    var nx = player.x + dx / len * sp * dt;
+    var ny = player.y + dy / len * sp * dt;
+    if (canStand(nx, player.y, state.area)) player.x = nx;
+    if (canStand(player.x, ny, state.area)) player.y = ny;
+    if (dx !== 0) player.dir = dx > 0 ? 1 : -1;
+    player.walkT += dt * 11;
+    player.frame = Math.floor(player.walkT) % 2;
+    if (Math.random() < dt * 2.2) spawnParticle(player.x + rnd(-3, 3), player.y + 1, rnd(-4, 4), rnd(-14, -6), 0.4, '#8f7fd8', 1, 30);
+  }
+
+  /* ---- gates ---- */
+  var gy = 250; // gate row centre
+  if (player.x < 30 && Math.abs(player.y - gy) < 52 && A.gates.left !== null && state.fadeDir === 0) {
+    state.pendingArea = A.gates.left; state.pendingSide = 'right'; state.fadeDir = 1;
+    Music.blip(660, 0.18, 'triangle', 0.15);
+  }
+  if (player.x > WORLD_W - 30 && Math.abs(player.y - gy) < 52 && A.gates.right !== null && state.fadeDir === 0) {
+    state.pendingArea = A.gates.right; state.pendingSide = 'left'; state.fadeDir = 1;
+    Music.blip(660, 0.18, 'triangle', 0.15);
+  }
+
+  /* ---- camera ---- */
+  cam.x = clamp(player.x - VW / 2, 0, WORLD_W - VW);
+  cam.y = clamp(player.y - VH / 2, 0, WORLD_H - VH);
+
+  /* ---- crowd ---- */
+  nearGiver = null;
+  for (var i = 0; i < people.length; i++) updatePerson(people[i], dt);
+
+  /* ---- particles, floaters, fireworks ---- */
+  updateParticles(dt);
+  for (var f = floaters.length - 1; f >= 0; f--) {
+    floaters[f].y -= 22 * dt; floaters[f].life -= dt;
+    if (floaters[f].life <= 0) floaters.splice(f, 1);
+  }
+  updateFireworks(dt);
+  if (state.area === 2 && Math.random() < dt * 0.55) launchFirework();
+  if (state.area === 0 && Math.random() < dt * 0.16) launchFirework(true);
+
+  /* ---- interact prompt ---- */
+  var promptEl = document.getElementById('prompt');
+  if (nearGiver) {
+    document.getElementById('promptText').textContent = 'Receive hongbao from ' + (nearGiver.name || 'a festival friend');
+    promptEl.classList.add('show');
+  } else promptEl.classList.remove('show');
+}
+
+function updatePerson(p, dt) {
+  if (p.bubbleT > 0) { p.bubbleT -= dt; if (p.bubbleT <= 0) p.bubble = null; }
+  p.walkT += dt * (p.kind === 'kid' ? 14 : 9);
+  p.frame = Math.floor(p.walkT) % 2;
+
+  switch (p.kind) {
+    case 'wander': {
+      p.t -= dt;
+      if (p.state === 'idle') {
+        if (p.t <= 0) {
+          p.tx = clamp(p.x + rnd(-130, 130), 40, WORLD_W - 40);
+          p.ty = clamp(p.y + rnd(-80, 80), 128, WORLD_H - 26);
+          if (canStand(p.tx, p.ty, state.area)) { p.state = 'walk'; }
+          else p.t = 0.4;
+          if (Math.random() < 0.3) say(p, pick(GREETINGS), 2);
+        }
+      } else {
+        var dx = p.tx - p.x, dy = p.ty - p.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 3) { p.state = 'idle'; p.t = rnd(1, 4); }
+        else {
+          var vx = dx / d * p.speed, vy = dy / d * p.speed;
+          if (canStand(p.x + vx * dt, p.y, state.area)) p.x += vx * dt;
+          if (canStand(p.x, p.y + vy * dt, state.area)) p.y += vy * dt;
+          p.dir = vx >= 0 ? 1 : -1;
+          p.moving = true;
+        }
+      }
+      if (p.state === 'idle') p.moving = false;
+      break;
+    }
+    case 'pairA': case 'pairB': {
+      /* exchange cycle, 6s: chat -> A offers envelope -> B bows -> chat */
+      p.phase += dt;
+      var ph = p.phase % 6;
+      p.exch = 0; p.bow = 0;
+      if (p.kind === 'pairA') {
+        if (ph > 2 && ph < 3.4) p.exch = Math.sin((ph - 2) / 1.4 * Math.PI); // arm out
+        if (ph > 2.2 && ph < 2.7 && !p._said) { p._said = true; say(p, pick(GREETINGS), 1.8); }
+        if (ph > 5) p._said = false;
+      } else {
+        if (ph > 2.5 && ph < 3.6) p.bow = Math.sin((ph - 2.5) / 1.1 * Math.PI) * 2.4;
+        if (ph > 3.5 && ph < 3.9 && !p._said) { p._said = true; say(p, pick(THANKS), 1.6); }
+        if (ph > 5) p._said = false;
+      }
+      p.moving = false;
+      break;
+    }
+    case 'giver': {
+      p.moving = false;
+      if (!p.given) {
+        // face the player when close
+        if (dist2(p.x, p.y, player.x, player.y) < 90 * 90) p.dir = player.x >= p.x ? 1 : -1;
+        if (dist2(p.x, p.y, player.x, player.y) < 34 * 34) nearGiver = p;
+      }
+      break;
+    }
+    case 'seated': {
+      p.moving = false;
+      p.toastT -= dt;
+      p.toast = 0;
+      if (p.toastT < 0) p.toastT = rnd(4, 11);
+      if (p.toastT < 1.1) { p.toast = Math.sin(p.toastT / 1.1 * Math.PI); if (p.toastT > 0.95 && Math.random() < 0.4) say(p, pick(TOASTS), 1.5); }
+      if (Math.random() < dt * 0.5) spawnParticle(p.x + rnd(-6, 6), p.y - 14, 0, rnd(-9, -5), 0.7, 'rgba(255,255,255,0.5)', 1, -6);
+      break;
+    }
+    case 'kid': {
+      p.ang += dt * 1.6;
+      p.x = p.cx + Math.cos(p.ang) * 26;
+      p.y = p.cy + Math.sin(p.ang) * 13;
+      p.dir = Math.cos(p.ang + 0.4) >= 0 ? 1 : -1;
+      p.moving = true;
+      if (Math.random() < dt * 9) spawnParticle(p.x + p.dir * 7, p.y - 8, rnd(-16, 16), rnd(-16, 4), 0.35, pick(['#ffd76a', '#fff3b0', '#ffb347']), 1, 26);
+      break;
+    }
+    case 'lion': {
+      p.ang += dt * 0.45;
+      p.x = 384 + Math.cos(p.ang) * 120;
+      p.y = 268 + Math.sin(p.ang * 2) * 26;
+      p.dir = Math.cos(p.ang) >= 0 ? 1 : -1;
+      p.moving = true;
+      if (Math.random() < dt * 1.2) say(p, pick(['舞狮!', 'Lion dance!', '咚咚锵!']), 1.6);
+      break;
+    }
+  }
+}
+
+/* ---------------- interaction ---------------- */
+function tryInteract() {
+  if (!state.started || state.fadeDir !== 0) return;
+  if (!nearGiver || nearGiver.given) return;
+  var p = nearGiver;
+  p.given = true;
+  state.hongbao++;
+  var amt = pick([8, 18, 28, 66, 88, 99]);
+  state.money += amt;
+  say(p, pick(GIVER_LINES), 2.8);
+  floaters.push({ x: player.x, y: player.y - 26, text: '+¥' + amt, life: 1.5 });
+  for (var i = 0; i < 14; i++) spawnParticle(player.x, player.y - 12, rnd(-34, 34), rnd(-52, -8), rnd(0.4, 0.9), pick(['#ffc93c', '#ff5470', '#ffe9a8']), 1, 60);
+  Music.blip(880, 0.12, 'triangle', 0.2);
+  setTimeout(function () { Music.blip(1318, 0.2, 'triangle', 0.18); }, 90);
+  document.getElementById('hudCount').textContent = state.hongbao + ' / ' + state.totalGivers;
+  document.getElementById('hudMoney').textContent = '¥' + state.money;
+  setTimeout(function () { if (p.given) say(p, pick(AFTER_LINES), 2.2); }, 3000);
+  if (state.hongbao >= state.totalGivers && !state.finished) {
+    state.finished = true;
+    setTimeout(function () {
+      toast('🎆 You collected every hongbao! 新年快乐 — Happy Lunar New Year! 🎆', 5200);
+      for (var k = 0; k < 7; k++) setTimeout(launchFirework, k * 260);
+    }, 900);
+  } else {
+    toast('🧧 Hongbao received! ' + state.hongbao + ' of ' + state.totalGivers + ' collected');
+  }
+}
+
+/* ---------------- particles & fireworks ---------------- */
+function spawnParticle(x, y, vx, vy, life, color, size, grav) {
+  particles.push({ x: x, y: y, vx: vx, vy: vy, life: life, maxLife: life, color: color, size: size || 1.6, grav: grav || 0 });
+  if (particles.length > 420) particles.splice(0, particles.length - 420);
+}
+function updateParticles(dt) {
+  for (var i = particles.length - 1; i >= 0; i--) {
+    var p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    p.vy += p.grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+  /* ambient drifting sparks / petals */
+  if (Math.random() < dt * 6) {
+    spawnParticle(cam.x + rnd(0, VW), cam.y + rnd(0, 40), rnd(-5, 5), rnd(6, 14), rnd(2, 4), pick(['#ff8fa3', '#ffc93c', '#ff6b81']), 1.2, -2);
+  }
+}
+function launchFirework(small) {
+  fireworks.push({
+    x: cam.x + rnd(50, VW - 50), y: cam.y + VH + 6,
+    vy: -(small ? rnd(90, 120) : rnd(120, 165)), vx: rnd(-8, 8),
+    targetY: cam.y + rnd(26, small ? 90 : 110),
+    color: pick(['#ff4d6d', '#ffc93c', '#37e0e6', '#7dff8a', '#ff8a3c', '#e88aff']),
+    small: !!small, dead: false
+  });
+}
+function updateFireworks(dt) {
+  for (var i = fireworks.length - 1; i >= 0; i--) {
+    var f = fireworks[i];
+    f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 26 * dt;
+    if (Math.random() < 0.8) spawnParticle(f.x, f.y + 3, rnd(-3, 3), rnd(0, 8), 0.3, '#ffe9a8', 1, 0);
+    if (f.y <= f.targetY || f.vy > -20) {
+      var n = f.small ? 16 : 30;
+      for (var k = 0; k < n; k++) {
+        var a = (k / n) * Math.PI * 2, sp = rnd(22, f.small ? 44 : 66);
+        spawnParticle(f.x, f.y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(0.5, 1.1), f.color, 1.7, 34);
+      }
+      Music.blip(rnd(180, 260), 0.25, 'sine', 0.06);
+      fireworks.splice(i, 1);
+    }
+  }
+}
+
+/* ============================================================
+   RENDER — everything is fillRect pixel art on the 480x270
+   buffer, drawn in world space with a camera offset.
+   ============================================================ */
+var glowCache = {};
+function glowCircle(color) {
+  if (glowCache[color]) return glowCache[color];
+  var c = document.createElement('canvas'); c.width = c.height = 48;
+  var g = c.getContext('2d');
+  var grad = g.createRadialGradient(24, 24, 2, 24, 24, 24);
+  grad.addColorStop(0, color); grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 48, 48);
+  glowCache[color] = c; return c;
+}
+function drawGlow(x, y, size, color, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.drawImage(glowCircle(color), x - size / 2, y - size / 2, size, size);
+  ctx.restore();
+}
+function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function text(str, x, y, size, color, align, bold) {
+  ctx.fillStyle = color;
+  ctx.font = (bold ? '700 ' : '') + size + 'px "Trebuchet MS", sans-serif';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(str, Math.round(x), Math.round(y));
+}
+
+function render() {
+  var A = AREAS[state.area];
+  var t = state.time;
+  ctx.save();
+  ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
+
+  drawGround(A);
+  drawBuildings(A, t);
+  drawStrings(A, t, false);
+
+  /* painter's sort: props + people + player by feet y */
+  var draws = [];
+  A.props.forEach(function (p) { draws.push({ y: p.y + 8, kind: 'prop', o: p }); });
+  people.forEach(function (p) { draws.push({ y: p.y, kind: 'person', o: p }); });
+  draws.push({ y: player.y, kind: 'player', o: player });
+  draws.sort(function (a, b) { return a.y - b.y; });
+  draws.forEach(function (d) {
+    if (d.kind === 'prop') drawProp(d.o, t);
+    else if (d.kind === 'person') drawPerson(d.o, t);
+    else drawPlayer(t);
+  });
+
+  drawStrings(A, t, true); // front lanterns hang over the crowd
+  drawGates(A, t);
+
+  /* particles */
+  particles.forEach(function (p) {
+    ctx.save(); ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+    rect(p.x, p.y, p.size, p.size, p.color); ctx.restore();
+  });
+  /* fireworks rockets */
+  fireworks.forEach(function (f) { rect(f.x - 1, f.y, 2, 4, '#fff3b0'); });
+  /* floaters */
+  floaters.forEach(function (f) {
+    ctx.save(); ctx.globalAlpha = clamp(f.life, 0, 1);
+    text(f.text, f.x, f.y, 11, '#ffc93c', 'center', true); ctx.restore();
+  });
+  /* speech bubbles */
+  people.forEach(function (p) { if (p.bubble) drawBubble(p); });
+  /* giver markers */
+  people.forEach(function (p) {
+    if (p.kind === 'giver' && !p.given) {
+      var bob = Math.sin(t * 4 + p.x) * 1.6;
+      text('!', p.x, p.y - 30 + bob, 13, '#ffc93c', 'center', true);
+      drawGlow(p.x, p.y - 29 + bob, 20, 'rgba(255,201,60,0.55)', 0.7);
+    }
+  });
+
+  ctx.restore();
+
+  /* night vignette */
+  var vg = ctx.createRadialGradient(VW / 2, VH / 2, VH * 0.42, VW / 2, VH / 2, VH * 0.95);
+  vg.addColorStop(0, 'rgba(4,2,12,0)'); vg.addColorStop(1, 'rgba(4,2,12,0.42)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
+
+  /* fade */
+  if (state.fade > 0) { ctx.fillStyle = 'rgba(5,2,12,' + state.fade + ')'; ctx.fillRect(0, 0, VW, VH); }
+}
+
+function drawGround(A) {
+  rect(cam.x - 4, cam.y - 4, VW + 8, VH + 8, A.ground);
+  var r = srand(A.seed);
+  var gx, gy;
+  for (gy = 0; gy < WORLD_H / TILE; gy++) {
+    for (gx = 0; gx < WORLD_W / TILE; gx++) {
+      var v = r();
+      if ((gx + gy) % 2 === 0) rect(gx * TILE, gy * TILE, TILE, TILE, A.groundAlt);
+      if (v < 0.16) rect(gx * TILE + (v * 97) % 12, gy * TILE + (v * 57) % 12, 2, 2, A.speck);
+    }
+  }
+  /* plaza carpet in the temple area */
+  if (state.area === 2) {
+    rect(264, 196, 240, 128, '#5e1f33');
+    rect(264, 196, 240, 4, '#ffc93c'); rect(264, 320, 240, 4, '#ffc93c');
+    rect(264, 196, 4, 128, '#ffc93c'); rect(500, 196, 4, 128, '#ffc93c');
+  }
+  /* walking street centre line of warm light */
+  rect(0, 246, WORLD_W, 3, 'rgba(255,201,60,0.10)');
+}
+
+function drawBuildings(A, t) {
+  rect(0, 0, WORLD_W, 116, A.skyline);
+  /* distant rooftops */
+  ctx.fillStyle = '#241636';
+  for (var rx = 0; rx < WORLD_W; rx += 46) ctx.fillRect(rx, 6 + (rx * 7) % 12, 40, 26);
+  var x = 0;
+  A.buildings.forEach(function (b, bi) {
+    var w = b.w, h = 78;
+    rect(x, 116 - h, w, h, b.c);
+    /* tiled roof */
+    rect(x - 3, 116 - h - 7, w + 6, 8, b.roof);
+    rect(x - 3, 116 - h - 10, w + 6, 3, '#120a20');
+    /* windows */
+    for (var wy = 116 - h + 12; wy < 116 - h + 34; wy += 13) {
+      for (var wx = x + 8; wx < x + w - 10; wx += 15) {
+        var lit = ((wx * 31 + wy * 17 + bi * 13) % 5) !== 0;
+        rect(wx, wy, 8, 9, lit ? '#ffd76a' : '#1c1430');
+      }
+    }
+    /* doorway with warm glow (restaurants glow brighter) */
+    var dw = b.rest ? 34 : 22, dxp = x + w / 2 - dw / 2;
+    rect(dxp, 116 - 26, dw, 26, '#170f28');
+    drawGlow(x + w / 2, 116 - 12, b.rest ? 64 : 44, 'rgba(255,170,60,0.5)', 0.55 + Math.sin(t * 2 + bi) * 0.06);
+    rect(dxp + 2, 116 - 24, dw - 4, 22, b.rest ? '#7a4a1e' : '#4a3418');
+    if (b.rest) { rect(dxp + 5, 116 - 20, dw - 10, 3, '#ffc93c'); } // interior counter light
+    /* hanging lanterns by the door */
+    [-1, 1].forEach(function (s) {
+      var lx = x + w / 2 + s * (dw / 2 + 7), ly = 116 - 30 + Math.sin(t * 1.7 + bi + s) * 1;
+      drawGlow(lx, ly, 26, 'rgba(255,70,80,0.6)', 0.8);
+      rect(lx - 3, ly - 4, 6, 8, '#e8364f'); rect(lx - 1, ly - 6, 2, 2, '#ffc93c'); rect(lx - 1, ly + 4, 2, 2, '#ffc93c');
+    });
+    /* neon sign */
+    var sw = 26, sx = x + w / 2 - sw / 2, sy = 116 - h + 34;
+    var flick = (bi === 2 && Math.sin(t * 23) > 0.92) ? 0.35 : 1; // one sign flickers
+    ctx.save(); ctx.globalAlpha = flick;
+    drawGlow(x + w / 2, sy + 12, 56, b.sc, 0.5);
+    rect(sx, sy, sw, 24, '#120a20');
+    ctx.strokeStyle = b.sc; ctx.lineWidth = 1.5; ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, 23);
+    text(b.sign, x + w / 2, sy + 13, 15, b.sc, 'center', true);
+    ctx.restore();
+    text(b.label, x + w / 2, 116 - h + 66, 6.5, 'rgba(255,243,227,0.75)', 'center', true);
+    x += w + 4;
+  });
+  /* street floor in front of the shops */
+  rect(0, 110, WORLD_W, 8, '#1d1533');
+  rect(0, 110, WORLD_W, 2, 'rgba(255,201,60,0.25)');
+}
+
+function drawStrings(A, t, front) {
+  A.strings.forEach(function (sy, si) {
+    if ((si % 2 === 0) !== front) return;
+    ctx.strokeStyle = 'rgba(10,6,20,0.85)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, sy - 14);
+    ctx.quadraticCurveTo(WORLD_W / 2, sy + 8, WORLD_W, sy - 14); ctx.stroke();
+    for (var lx = 34; lx < WORLD_W - 20; lx += 52) {
+      var k = lx / WORLD_W;
+      var y = (1 - k) * (1 - k) * (sy - 14) + 2 * (1 - k) * k * (sy + 8) + k * k * (sy - 14);
+      var sway = Math.sin(t * 1.4 + lx * 0.4 + si) * 1.4;
+      drawGlow(lx + sway, y + 8, 30, 'rgba(255,80,70,0.55)', 0.75);
+      rect(lx + sway - 1, y, 2, 4, '#0d0819');
+      rect(lx - 4 + sway, y + 4, 8, 10, '#e8364f');
+      rect(lx - 4 + sway, y + 6, 8, 2, '#ff6b81');
+      rect(lx - 1 + sway, y + 2, 2, 2, '#ffc93c'); rect(lx - 1 + sway, y + 14, 2, 2, '#ffc93c');
+      text('福', lx + sway, y + 10, 6, '#ffe9a8', 'center', true);
+    }
+  });
+}
+
+function drawGates(A, t) {
+  var gy = 250, pulse = 0.55 + Math.sin(t * 3) * 0.2;
+  function gate(x, dirSign, label, cn) {
+    drawGlow(x, gy, 90, 'rgba(55,224,230,0.5)', pulse);
+    rect(x - 3, gy - 44, 6, 88, '#0d2b33');
+    for (var i = -3; i <= 3; i++) {
+      var lx = x, ly = gy + i * 13;
+      rect(lx - 2, ly - 3, 4, 6, '#37e0e6');
+    }
+    text(label, x + dirSign * 16, gy - 30, 8, '#bffbff', dirSign > 0 ? 'left' : 'right', true);
+    text(cn, x + dirSign * 16, gy - 18, 10, '#bffbff', dirSign > 0 ? 'left' : 'right', true);
+    text(dirSign > 0 ? '▶' : '◀', x, gy + 52, 11, '#37e0e6', 'center', true);
+  }
+  if (A.gates.left !== null) gate(14, 1, AREAS[A.gates.left].name, AREAS[A.gates.left].cn);
+  if (A.gates.right !== null) gate(WORLD_W - 14, -1, AREAS[A.gates.right].name, AREAS[A.gates.right].cn);
+}
+
+function drawProp(p, t) {
+  switch (p.type) {
+    case 'stall': {
+      rect(p.x - 26, p.y - 26, 52, 5, '#120a20'); // counter shadow line
+      rect(p.x - 24, p.y - 24, 4, 34, '#5a3a22'); rect(p.x + 20, p.y - 24, 4, 34, '#5a3a22');
+      /* awning */
+      rect(p.x - 29, p.y - 34, 58, 9, p.awn);
+      rect(p.x - 29, p.y - 27, 58, 2, 'rgba(255,255,255,0.35)');
+      for (var sx = -29; sx < 29; sx += 10) rect(p.x + sx, p.y - 25, 5, 3, p.awn);
+      /* counter + goods */
+      rect(p.x - 26, p.y - 8, 52, 16, '#7a4a26');
+      rect(p.x - 26, p.y - 8, 52, 3, '#a06a38');
+      if (p.goods === 'lantern') {
+        for (var i = 0; i < 4; i++) {
+          var gx = p.x - 18 + i * 12;
+          drawGlow(gx, p.y - 15, 20, 'rgba(255,80,70,0.55)', 0.8);
+          rect(gx - 3, p.y - 19, 6, 8, '#e8364f'); rect(gx - 1, p.y - 21, 2, 2, '#ffc93c');
+        }
+      } else if (p.goods === 'fruit') {
+        var cols = ['#ff8a3c', '#ffd23c', '#ff4d6d', '#7ac74f'];
+        for (var j = 0; j < 8; j++) rect(p.x - 21 + (j % 4) * 11, p.y - 13 + Math.floor(j / 4) * 5, 6, 5, cols[j % 4]);
+      } else {
+        for (var m = 0; m < 3; m++) { rect(p.x - 18 + m * 14, p.y - 16, 8, 8, ['#37e0e6', '#e84f9a', '#ffc93c'][m]); rect(p.x - 16 + m * 14, p.y - 20, 4, 4, '#f5f0e6'); }
+      }
+      break;
+    }
+    case 'table': {
+      /* stools */
+      rect(p.x - 27, p.y + 1, 7, 6, '#5a3a22'); rect(p.x + 20, p.y + 1, 7, 6, '#5a3a22'); rect(p.x - 4, p.y - 17, 8, 6, '#5a3a22');
+      /* round table with red cloth */
+      ctx.fillStyle = '#b3122e';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8364f';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, 17, 10, 0, 0, Math.PI * 2); ctx.fill();
+      rect(p.x - 17, p.y - 2, 34, 2, '#ff6b81');
+      /* dishes */
+      rect(p.x - 9, p.y - 5, 6, 3, '#f5f0e6'); rect(p.x + 3, p.y - 6, 6, 3, '#f5f0e6');
+      rect(p.x - 2, p.y - 1, 5, 3, '#ffd23c'); rect(p.x + 8, p.y - 2, 4, 3, '#7ac74f');
+      /* little lantern on the table */
+      drawGlow(p.x, p.y - 8, 18, 'rgba(255,120,60,0.6)', 0.8);
+      rect(p.x - 2, p.y - 11, 4, 5, '#ff8a3c');
+      /* steam */
+      var st = Math.sin(t * 2.4 + p.x) * 1.2;
+      rect(p.x - 6 + st, p.y - 12, 2, 3, 'rgba(255,255,255,0.35)');
+      rect(p.x + 4 - st, p.y - 14, 2, 3, 'rgba(255,255,255,0.25)');
+      break;
+    }
+    case 'pole': {
+      rect(p.x - 2, p.y - 34, 4, 38, '#241536');
+      drawGlow(p.x, p.y - 42, 44, 'rgba(255,90,80,0.55)', 0.85);
+      rect(p.x - 5, p.y - 50, 10, 15, '#e8364f');
+      rect(p.x - 5, p.y - 46, 10, 2, '#ff6b81');
+      rect(p.x - 2, p.y - 53, 4, 3, '#ffc93c'); rect(p.x - 1, p.y - 35, 2, 4, '#ffc93c');
+      text('福', p.x, p.y - 42, 8, '#ffe9a8', 'center', true);
+      break;
+    }
+    case 'plant': {
+      rect(p.x - 8, p.y, 16, 7, '#8a3324');
+      rect(p.x - 6, p.y - 8, 3, 9, '#2f6e3e'); rect(p.x + 1, p.y - 11, 3, 12, '#37914f'); rect(p.x + 5, p.y - 6, 3, 7, '#2f6e3e');
+      rect(p.x - 5, p.y - 9, 2, 2, '#ff4d6d'); rect(p.x + 3, p.y - 12, 2, 2, '#ffc93c');
+      break;
+    }
+    case 'tree': {
+      rect(p.x - 3, p.y - 26, 6, 30, '#4a2f1c');
+      ctx.fillStyle = '#274435';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 40, 24, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2f5240';
+      ctx.beginPath(); ctx.ellipse(p.x - 10, p.y - 46, 13, 10, 0, 0, Math.PI * 2); ctx.fill();
+      /* red wishing tags + gold coins hanging in the branches */
+      for (var i = 0; i < 9; i++) {
+        var tx = p.x - 20 + (i * 37) % 40, ty = p.y - 44 + (i * 23) % 22;
+        rect(tx, ty, 3, 5, '#e8364f');
+        if (i % 3 === 0) rect(tx + 4, ty + 2, 3, 3, '#ffc93c');
+      }
+      drawGlow(p.x, p.y - 40, 52, 'rgba(255,80,90,0.35)', 0.6);
+      break;
+    }
+    case 'drum': {
+      rect(p.x - 13, p.y - 12, 26, 18, '#a01624');
+      rect(p.x - 13, p.y - 12, 26, 4, '#e8364f');
+      rect(p.x - 15, p.y - 14, 30, 4, '#f5e9d0');
+      rect(p.x - 4, p.y + 6, 3, 6, '#5a3a22'); rect(p.x + 2, p.y + 6, 3, 6, '#5a3a22');
+      drawGlow(p.x, p.y - 6, 30, 'rgba(255,80,80,0.35)', 0.5);
+      break;
+    }
+    case 'arch': {
+      /* paifang gate across the plaza entrance */
+      rect(p.x - 52, p.y - 58, 7, 62, '#7a2436'); rect(p.x + 45, p.y - 58, 7, 62, '#7a2436');
+      rect(p.x - 62, p.y - 66, 124, 9, '#a01624');
+      rect(p.x - 62, p.y - 66, 124, 3, '#ffc93c');
+      rect(p.x - 40, p.y - 52, 80, 7, '#7a2436');
+      drawGlow(p.x, p.y - 62, 90, 'rgba(255,90,80,0.4)', 0.6);
+      text('庙会', p.x, p.y - 61, 11, '#ffe9a8', 'center', true);
+      [-56, 56].forEach(function (o) {
+        rect(p.x + o - 3, p.y - 52, 6, 9, '#e8364f'); rect(p.x + o - 1, p.y - 55, 2, 3, '#ffc93c');
+      });
+      break;
+    }
+  }
+}
+
+/* ---------------- people sprites ---------------- */
+function drawPerson(p, t) {
+  if (p.kind === 'lion') { drawLion(p, t); return; }
+  var bobY = p.bow || 0;
+  var x = Math.round(p.x), y = Math.round(p.y + bobY);
+  /* shadow */
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x, Math.round(p.y) + 2, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (p.kind === 'seated') {
+    /* torso only, behind/above the table edge */
+    rect(x - 5, y - 14, 10, 9, p.coat);
+    rect(x - 5, y - 14, 10, 2, 'rgba(255,255,255,0.18)');
+    if (p.toast > 0.1) { // raised cup arm
+      rect(x + p.dir * 5, y - 16 - p.toast * 3, 3, 4, p.skin);
+      rect(x + p.dir * 5, y - 19 - p.toast * 3, 3, 3, '#f5f0e6');
+    }
+    drawHead(p, x, y - 20, t);
+    return;
+  }
+
+  var legSwing = p.moving ? (p.frame === 0 ? 1 : -1) : 0;
+  /* legs */
+  rect(x - 4, y - 6, 3, 6, p.pants);
+  rect(x + 1, y - 6, 3, 6, p.pants);
+  if (p.moving) {
+    rect(x - 4 + legSwing, y - 1, 3, 1.6, '#14101f');
+    rect(x + 1 - legSwing, y - 1, 3, 1.6, '#14101f');
+  } else { rect(x - 4, y - 1, 3, 1.6, '#14101f'); rect(x + 1, y - 1, 3, 1.6, '#14101f'); }
+  /* body */
+  var bodyBob = p.moving ? Math.abs(Math.sin(p.walkT)) * 0.8 : Math.sin(t * 2 + p.x) * 0.4;
+  var by = y - 15 - bodyBob;
+  rect(x - 5, by, 10, 9, p.coat);
+  rect(x - 5, by, 10, 2, 'rgba(255,255,255,0.20)');
+  rect(x - 1, by + 2, 2, 6, 'rgba(0,0,0,0.18)');
+  /* arms */
+  rect(x - 7, by + 1, 2, 6, p.coat); rect(x + 5, by + 1, 2, 6, p.coat);
+
+  /* red envelope actions */
+  if (p.kind === 'pairA' && p.exch > 0.05) {
+    var ex = x + 6 + p.exch * 6;
+    rect(x + 5, by + 1, 2 + p.exch * 5, 3, p.coat);
+    drawEnvelope(ex, by + 2, 1);
+  }
+  if (p.kind === 'pairB' && p.partner && p.partner.exch > 0.4) {
+    drawEnvelope(x - 11, by + 2, 0.9); // receiving it
+  }
+  if (p.kind === 'giver' && !p.given) drawEnvelope(x + p.dir * 7 - 2, by + 3, 0.9);
+  if (p.kind === 'kid') { // sparkler stick
+    rect(x + p.dir * 6, by + 2, 4, 1.4, '#c9c9c9');
+  }
+  if (p.chef) { rect(x - 4, by - 9, 8, 4, '#f5f0e6'); } // chef hat base under head
+  drawHead(p, x, by - 1, t);
+}
+function drawHead(p, x, topY, t) {
+  var hy = Math.round(topY - 7);
+  rect(x - 4, hy, 8, 8, p.skin);
+  rect(x - 4, hy, 8, 3, '#241722'); // hair
+  rect(x - 4, hy, 2, 5, '#241722');
+  var blink = Math.sin(t * 0.9 + p.x * 1.7) > 0.97;
+  if (!blink) { rect(x - 2.4, hy + 4, 1.4, 1.8, '#1c1420'); rect(x + 1.2, hy + 4, 1.4, 1.8, '#1c1420'); }
+  rect(x - 1, hy + 6.4, 2, 1, '#b96a4a');
+  if (p.chef) { rect(x - 4, hy - 4, 8, 4, '#f5f0e6'); rect(x - 3, hy - 6, 6, 3, '#f5f0e6'); }
+}
+function drawEnvelope(x, y, s) {
+  var w = 6 * s, h = 8 * s;
+  drawGlow(x + w / 2, y + h / 2, 15, 'rgba(255,60,80,0.55)', 0.8);
+  rect(x, y, w, h, '#e02040');
+  rect(x, y, w, 1.4, '#ff6b81');
+  rect(x + w / 2 - 1.2 * s, y + 2.6 * s, 2.4 * s, 2.4 * s, '#ffc93c');
+}
+function drawPlayer(t) {
+  var p = { x: player.x, y: player.y, skin: player.skin, coat: player.coat, pants: player.pants, moving: player.moving, frame: player.frame, walkT: player.walkT, dir: player.dir, kind: 'player' };
+  drawPerson(p, t);
+  /* gold scarf so the player stands out */
+  var by = Math.round(player.y - 15 - (player.moving ? Math.abs(Math.sin(player.walkT)) * 0.8 : Math.sin(t * 2) * 0.4));
+  rect(Math.round(player.x) - 5, by - 2, 10, 2.4, '#ffc93c');
+}
+function drawLion(p, t) {
+  var x = Math.round(p.x), y = Math.round(p.y);
+  var bounce = Math.abs(Math.sin(t * 6)) * 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x, y + 3, 20, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  /* flowing body */
+  for (var i = 0; i < 4; i++) {
+    var bx = x - i * 8 * p.dir, byy = y - 12 - bounce * 0.4 + Math.sin(t * 6 + i) * 1.6;
+    rect(bx - 5, byy, 10, 9, i % 2 ? '#e8a13a' : '#d92b4f');
+    rect(bx - 5, byy + 7, 10, 2, '#f5f0e6');
+  }
+  /* performers' legs */
+  rect(x - 3, y - 4, 3, 5, '#2c3550'); rect(x - 14 * p.dir - 2, y - 4, 3, 5, '#2c3550');
+  /* big head */
+  var hx = x + 6 * p.dir, hy = y - 24 - bounce;
+  drawGlow(hx, hy + 6, 44, 'rgba(255,120,60,0.45)', 0.7);
+  rect(hx - 8, hy, 17, 15, '#e8364f');
+  rect(hx - 8, hy, 17, 4, '#ffc93c');
+  rect(hx - 5, hy + 5, 5, 5, '#fff'); rect(hx + 3 * p.dir + 1, hy + 5, 5, 5, '#fff');
+  rect(hx - 3.4, hy + 6.6, 2, 2, '#14101f'); rect(hx + 3 * p.dir + 2.6, hy + 6.6, 2, 2, '#14101f');
+  rect(hx - 2, hy + 11, 6, 3, '#fff'); rect(hx - 1, hy + 12, 1.6, 1.6, '#14101f'); rect(hx + 2, hy + 12, 1.6, 1.6, '#14101f');
+  rect(hx - 8, hy - 3, 4, 4, '#2fd68a'); rect(hx + 5, hy - 3, 4, 4, '#2fd68a'); // ears
+  rect(hx - 1, hy - 4, 3, 4, '#ffc93c'); // horn
+}
+function drawBubble(p) {
+  var msg = p.bubble;
+  ctx.font = '700 7.5px "Trebuchet MS", sans-serif';
+  var w = ctx.measureText(msg).width + 9;
+  var bx = clamp(p.x - w / 2, cam.x + 2, cam.x + VW - w - 2);
+  var by = p.y - 44;
+  ctx.fillStyle = 'rgba(255,250,238,0.96)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, w, 13, 4); else ctx.rect(bx, by, w, 13);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,250,238,0.96)';
+  ctx.beginPath(); ctx.moveTo(p.x - 2.5, by + 13); ctx.lineTo(p.x + 2.5, by + 13); ctx.lineTo(p.x, by + 17); ctx.fill();
+  text(msg, bx + w / 2, by + 7, 7.5, '#33231f', 'center', true);
+}
+
+/* ============================================================
+   INPUT
+   ============================================================ */
+var KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' };
+window.addEventListener('keydown', function (e) {
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
+  if (e.code === 'KeyE' || e.code === 'Space') { tryInteract(); if (e.code === 'Space') e.preventDefault(); }
+});
+window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+window.addEventListener('blur', function () { keys = {}; });
+
+/* touch D-pad */
+document.querySelectorAll('.dbtn').forEach(function (btn) {
+  var dir = btn.getAttribute('data-dir');
+  function on(e) { e.preventDefault(); keys[dir] = true; btn.classList.add('on'); }
+  function off(e) { e.preventDefault(); keys[dir] = false; btn.classList.remove('on'); }
+  btn.addEventListener('pointerdown', on);
+  btn.addEventListener('pointerup', off);
+  btn.addEventListener('pointerleave', off);
+  btn.addEventListener('pointercancel', off);
+  btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+});
+document.getElementById('touchInteract').addEventListener('pointerdown', function (e) { e.preventDefault(); tryInteract(); });
+
+/* tap-to-walk on the canvas (handy on touch screens) */
+var tapTarget = null;
+canvas.addEventListener('pointerdown', function (e) {
+  if (!state.started) return;
+  var r = canvas.getBoundingClientRect();
+  tapTarget = {
+    x: (e.clientX - r.left) / r.width * VW + cam.x,
+    y: (e.clientY - r.top) / r.height * VH + cam.y,
+    t: 2.2
+  };
+});
+function applyTapTarget(dt) {
+  if (!tapTarget) return;
+  tapTarget.t -= dt;
+  var dx = tapTarget.x - player.x, dy = tapTarget.y - player.y;
+  var d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 5 || tapTarget.t <= 0) { tapTarget = null; return; }
+  keys.left = dx < -3; keys.right = dx > 3; keys.up = dy < -3; keys.down = dy > 3;
+  setTimeout(function () { if (!tapTarget) { keys.left = keys.right = keys.up = keys.down = false; } }, 30);
+}
+
+/* ============================================================
+   BOOT + MAIN LOOP
+   ============================================================ */
+var lastTs = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  var dt = Math.min((ts - lastTs) / 1000 || 0, 0.05);
+  lastTs = ts;
+  if (state.started) { applyTapTarget(dt); update(dt); }
+  else { state.time += dt; updateAmbient(dt); }
+  render();
+}
+function updateAmbient(dt) {
+  /* gentle idle scene behind the start overlay */
+  cam.x = clamp(player.x - VW / 2, 0, WORLD_W - VW);
+  cam.y = clamp(player.y - VH / 2, 0, WORLD_H - VH);
+  for (var i = 0; i < people.length; i++) {
+    var p = people[i];
+    if (p.bubbleT > 0) { p.bubbleT -= dt; if (p.bubbleT <= 0) p.bubble = null; }
+    if (p.kind === 'pairA' || p.kind === 'pairB') updatePerson(p, dt);
+  }
+  updateParticles(dt);
+}
+requestAnimationFrame(loop);
+
+/* build the first area behind the overlay */
+buildCrowd(0);
+
+document.getElementById('startBtn').addEventListener('click', function () {
+  Music.init();
+  state.started = true;
+  document.body.classList.add('playing');
+  document.getElementById('overlay').classList.add('hidden');
+  loadArea(0, null);
+  player.x = 384; player.y = 236;
+  toast('🏮 Welcome to the festival! Find the people with a ! to collect hongbao.');
+});
+document.getElementById('restartBtn').addEventListener('click', function () {
+  state.hongbao = 0; state.money = 0; state.finished = false;
+  document.getElementById('hudCount').textContent = '0 / ' + state.totalGivers;
+  document.getElementById('hudMoney').textContent = '¥0';
+  player.x = 384; player.y = 236;
+  loadArea(state.area, null);
+  toast('↺ Festival restarted — the hongbao are waiting again!');
+});
+var musicBtn = document.getElementById('musicBtn');
+musicBtn.addEventListener('click', function () {
+  Music.init();
+  var m = !Music.muted;
+  Music.setMuted(m);
+  musicBtn.textContent = m ? '🔇 Music: Off' : '🎵 Music: On';
+  musicBtn.setAttribute('aria-pressed', String(!m));
+});
+document.querySelectorAll('#areaBtns button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var ai = parseInt(btn.getAttribute('data-area'), 10);
+    if (ai === state.area) return;
+    if (!state.started) {
+      document.getElementById('startBtn').click();
+    }
+    state.pendingArea = ai; state.pendingSide = null; state.fadeDir = 1;
+    player.y = 300;
+  });
+});
+</script>
+</body>
+</html>
